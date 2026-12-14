@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+/*
+  JOMLA design tokens
+  ─────────────────────────────────────────────────────────────
+  Roles
+  - cream      primary page background
+  - white      raised surfaces, cards, inputs
+  - plum       primary text + high-contrast CTA surfaces
+  - muted      secondary text
+  - line       hairline borders
+  - pink       soft section background / illustrative accent
+  - lavender   expressive accent (badges, highlights)
+  - butter     warm accent (small labels, CTA on dark)
+  - sage       quiet success / freshness accent
+*/
+
+@theme {
+  --color-cream: #f9f4f1;
+  --color-pink: #f2dce5;
+  --color-lavender: #dcccf2;
+  --color-butter: #f8e8c5;
+  --color-sage: #a9cfc0;
+  --color-plum: #382e38;
+
+  --color-surface: #ffffff;
+  --color-ink: #382e38;
+  --color-muted: #776873;
+  --color-line: #eadfd9;
+  --color-pink-deep: #e4c2cf;
+  --color-butter-deep: #efd8a4;
+
+  --shadow-soft: 0 24px 70px -38px rgb(56 46 56 / 0.35);
+  --shadow-lift: 0 18px 40px -24px rgb(56 46 56 / 0.28);
+  --shadow-card: 0 2px 0 0 rgb(255 255 255 / 0.6) inset,
+    0 18px 36px -30px rgb(56 46 56 / 0.35);
+
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-alexandria);
+}
+
+:root {
+  --header-height: 4.5rem;
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "kern" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-lavender);
+    color: var(--color-plum);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-plum);
+    outline-offset: 3px;
+  }
+
+  img,
+  svg {
+    -webkit-user-drag: none;
+  }
+}
+
+@layer components {
+  .type-display {
+    font-size: clamp(2.55rem, 5.7vw, 4.65rem);
+    font-weight: 600;
+    line-height: 1.16;
+  }
+
+  .type-h2 {
+    font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+    font-weight: 600;
+    line-height: 1.28;
+  }
+
+  .type-h3 {
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .type-lead {
+    font-size: clamp(1rem, 1.35vw, 1.125rem);
+    line-height: 1.95;
+    color: var(--color-muted);
+  }
+
+  .type-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: color-mix(in oklab, var(--color-plum) 62%, transparent);
+  }
+
+  .type-body {
+    font-size: 0.9375rem;
+    line-height: 1.9;
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 86rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-inline: 3rem;
+  }
+}
+
+/* Horizontal rails keep their own scroll, never the page. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-gently {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,43 @@
+name = "jomla"
+main = ".open-next/worker.js"
+workers_dev = true
+compatibility_date = "2026-12-09"
+compatibility_flags = ["nodejs_compat",       
+    "global_fetch_strictly_public"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jomla-db"
+database_id = "bbe451e7-df11-4cb9-a484-adb97e0042cc"
+migrations_dir = "migrations"
+
+# Product images bucket. Create it once with:
+#   wrangler r2 bucket create jomla-images
+# If the bucket has a public custom domain / r2.dev URL, set R2_PUBLIC_URL in
+# [vars] (or as a secret). Otherwise images are served through /api/images.
+[[r2_buckets]]
+binding = "R2_IMAGES"
+bucket_name = "jomla-images"
+
+[env.production]
+# Optional: public base URL for uploaded images, e.g. https://images.jomla.store
+# vars = { R2_PUBLIC_URL = "https://images.example.com" }
+
+# Optional WhatsApp fallback used only when the dashboard setting is empty.
+# Use the international format without + or spaces, e.g. "201012345678".
+# vars = { WHATSAPP_STORE_PHONE = "201012345678" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "jomla-db"
+database_id = "bbe451e7-df11-4cb9-a484-adb97e0042cc"
+migrations_dir = "migrations"
+remote = true
+
+[[env.production.r2_buckets]]
+binding = "R2_IMAGES"
+bucket_name = "jomla-images"

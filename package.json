@@ -1,0 +1,50 @@
+{
+  "name": "jomla",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --import tsx --test --test-concurrency=1 src/lib/cart.test.ts src/lib/cart-resolution.test.ts src/lib/slug.test.ts src/server/cart.test.ts src/server/orders.test.ts src/server/validation.test.ts src/server/admin-catalog.test.ts src/server/admin-categories.test.ts src/server/admin-http.test.ts",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview:worker": "opennextjs-cloudflare preview",
+    "deploy:worker": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env production",
+    "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production",
+    "init:admin": "tsx scripts/init-admin.mjs",
+    "init:admin:local": "tsx scripts/init-admin.mjs --target local",
+    "init:admin:production": "tsx scripts/init-admin.mjs --target production"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.12",
+    "@opennextjs/cloudflare": "^1.20.20",
+    "@radix-ui/react-dialog": "^1.3.4",
+    "@radix-ui/react-slot": "^1.5.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
+    "framer-motion": "^15.0.2",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "wrangler": "^4.173.0"
+  }
+}
