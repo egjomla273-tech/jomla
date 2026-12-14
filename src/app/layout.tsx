@@ -6,6 +6,7 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { InstallButton } from "@/components/pwa/InstallButton";
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -15,14 +16,14 @@ const alexandria = Alexandria({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://jomla.store",
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://store.jomla-eg.workers.dev",
   ),
   title: {
     default: "جُملة | تفاصيل صغيرة تُشبهك",
     template: "%s | جُملة",
   },
   description:
-    "جُملة — متجرك الناعم للميك أب والإكسسوارات والعناية. قطع مختارة بعناية بتفاصيل صغيرة بتعمل فرق.",
+    "جُملة — متجرك الناعم للميك آب والإكسسوارات والعناية. قطع مختارة بعناية بتفاصيل صغيرة بتعمل فرق.",
   applicationName: "جُملة",
   keywords: [
     "جملة",
@@ -50,9 +51,11 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "جُملة | تفاصيل صغيرة تُشبهك",
-    description: "ميك أب، إكسسوارات، وعناية بذوق ناعم يشبهك.",
+    description: "ميك آب، إكسسوارات، وعناية بذوق ناعم يشبهك.",
     images: ["/images/hero.jpg"],
   },
+  // Web App Manifest for PWA support
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
@@ -87,7 +90,39 @@ export default function RootLayout({
 
           <SiteFooter />
           <CartDrawer />
+          <InstallButton />
         </StoreProvider>
+
+        {/* Service Worker Registration for PWA */}
+        <script async dangerouslySetInnerHTML={{
+          __html: `
+        (function() {
+          if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+            window.addEventListener("load", function() {
+              navigator.serviceWorker.register("/sw.js", {
+                scope: "/",
+              }).then(function(registration) {
+                // Registration was successful
+                console.log("SW registered: ", registration);
+                registration.onupdatefound = function() {
+                  const installingWorker = registration.installing;
+                  installingWorker.onstatechange = function() {
+                    if (installingWorker.state === "installed") {
+                      if (navigator.serviceWorker.ready) {
+                        console.log("Content cached for offline use");
+                      }
+                    }
+                  };
+                };
+              }).catch(function(error) {
+                // SW registration failed: No browser support?
+                console.log("SW registration failed: ", error);
+              });
+            });
+          }
+        })();
+        `,
+        }} />
       </body>
     </html>
   );

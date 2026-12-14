@@ -11,7 +11,7 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "build:worker": "opennextjs-cloudflare build",
     "preview:worker": "opennextjs-cloudflare preview",
-    "deploy:worker": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env production",
+    "deploy:worker": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production",
     "init:admin": "tsx scripts/init-admin.mjs",
     "init:admin:local": "tsx scripts/init-admin.mjs --target local",

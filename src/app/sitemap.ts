@@ -24,7 +24,7 @@ const staticRoutes: Array<{
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
 
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://jomla.store").replace(
+  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://store.jomla-eg.workers.dev").replace(
     /\/+$/,
     "",
   );

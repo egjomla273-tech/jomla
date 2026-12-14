@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://jomla.store").replace(
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://store.jomla-eg.workers.dev").replace(
     /\/+$/,
     "",
   );

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>جُملة - اتصال الشبكة منقطع</title>
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="/manifest.json" />
+    <style>
+      :root {
+        --plum: #BB86FC;
+        --cream: #F9F4F1;
+        --plum-deep: #7C3AED;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", "Noto Naskh Arabic", "Tahoma", "DejaVu Sans", "Helvetica Neue", sans-serif;
+        background: var(--cream);
+        color: #4a4a4a;
+        direction: rtl;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .offline-container {
+        max-width: 420px;
+        width: 100%;
+        padding: 2rem;
+        text-align: center;
+      }
+
+      .offline-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 1.5rem;
+        fill: var(--plum);
+      }
+
+      .offline-container h1 {
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: var(--plum);
+        margin-bottom: 0.5rem;
+      }
+
+      .offline-container p {
+        color: #6b7280;
+        font-size: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .offline-retry-btn {
+        background: var(--plum);
+        color: white;
+        border: none;
+        padding: 0.875rem 1.75rem;
+        font-size: 1rem;
+        font-weight: 500;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .offline-retry-btn:hover {
+        background: var(--plum-deep);
+      }
+
+      .offline-retry-btn:focus-visible {
+        outline: 2px solid var(--cream);
+        outline-offset: 2px;
+      }
+
+      @media (max-width: 480px) {
+        .offline-container {
+          padding: 1.5rem;
+        }
+
+        .offline-container h1 {
+          font-size: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="offline-container">
+      <svg class="offline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/>
+        <line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+      <h1>لا يوجد اتصال بالشبكة</h1>
+      <p>لا يمكن تحميل الجملة في هذه اللحظة. يرجى التحقق من اتصالك بالشبكة والمحاولة مرة أخرى.</p>
+      <button class="offline-retry-btn" onclick="window.location.reload()">
+        إعادة المحاولة
+      </button>
+    </div>
+  </body>
+</html>

@@ -33,11 +33,11 @@ describe("admin API security", () => {
   });
 
   test("accepts same-origin writes", () => {
-    const request = new Request("https://jomla.store/api/admin/categories", {
+    const request = new Request("https://store.jomla-eg.workers.dev/api/admin/categories", {
       method: "POST",
       headers: {
-        origin: "https://jomla.store",
-        host: "jomla.store",
+        origin: "https://store.jomla-eg.workers.dev",
+        host: "store.jomla-eg.workers.dev",
       },
     });
 
@@ -45,11 +45,11 @@ describe("admin API security", () => {
   });
 
   test("rejects cross-origin writes", async () => {
-    const request = new Request("https://jomla.store/api/admin/categories", {
+    const request = new Request("https://store.jomla-eg.workers.dev/api/admin/categories", {
       method: "POST",
       headers: {
         origin: "https://evil.example",
-        host: "jomla.store",
+        host: "store.jomla-eg.workers.dev",
       },
     });
 
@@ -59,11 +59,11 @@ describe("admin API security", () => {
   });
 
   test("rejects metadata requests from another site", async () => {
-    const request = new Request("https://jomla.store/api/admin/categories", {
+    const request = new Request("https://store.jomla-eg.workers.dev/api/admin/categories", {
       method: "POST",
       headers: {
         "sec-fetch-site": "cross-site",
-        host: "jomla.store",
+        host: "store.jomla-eg.workers.dev",
       },
     });
 

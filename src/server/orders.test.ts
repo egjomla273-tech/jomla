@@ -790,21 +790,21 @@ describe("checkout, orders, inventory, and security against D1", () => {
   });
 
   test("verifySameOrigin blocks cross-origin requests", () => {
-    const crossOrigin = new Request("https://jomla.store/api/checkout", {
+    const crossOrigin = new Request("https://store.jomla-eg.workers.dev/api/checkout", {
       method: "POST",
       headers: {
-        host: "jomla.store",
+        host: "store.jomla-eg.workers.dev",
         origin: "https://evil.example",
       },
     });
     const res = verifySameOrigin(crossOrigin);
     assert.equal(res?.status, 403);
 
-    const sameOrigin = new Request("https://jomla.store/api/checkout", {
+    const sameOrigin = new Request("https://store.jomla-eg.workers.dev/api/checkout", {
       method: "POST",
       headers: {
-        host: "jomla.store",
-        origin: "https://jomla.store",
+        host: "store.jomla-eg.workers.dev",
+        origin: "https://store.jomla-eg.workers.dev",
       },
     });
     assert.equal(verifySameOrigin(sameOrigin), null);
