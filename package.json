@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:sw": "node scripts/sw-self-test.mjs",
     "test": "node --import tsx --test --test-concurrency=1 src/lib/cart.test.ts src/lib/cart-resolution.test.ts src/lib/slug.test.ts src/server/cart.test.ts src/server/orders.test.ts src/server/validation.test.ts src/server/admin-catalog.test.ts src/server/admin-categories.test.ts src/server/admin-http.test.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "build:worker": "opennextjs-cloudflare build",

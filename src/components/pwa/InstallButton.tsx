@@ -15,59 +15,31 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useStore } from "@/lib/store";
+import { useState, useCallback } from "react";
 import {
   useBeforeInstallPrompt,
   useStandaloneMode,
   useIOSDetection,
   useA2HSTips,
 } from "@/lib/pwa";
-import { Heart, ShoppingBag, Cloud } from "lucide-react";
+import { Heart, Cloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type InstallButtonProps = {
-  /** Optional custom onInstall callback */
-  onInstall?: () => void;
   /** Optional hidden prop to control visibility */
   hidden?: boolean;
 };
 
-export function InstallButton({ onInstall, hidden = false }: InstallButtonProps = {}) {
-  const { wishlist, cartCount } = useStore();
-  const { isInstallable, showPrompt, deferredPrompt, setShowPrompt } = useBeforeInstallPrompt();
+export function InstallButton({ hidden = false }: InstallButtonProps = {}) {
+  const { isInstallable, deferredPrompt, setShowPrompt } = useBeforeInstallPrompt();
   const { isStandalone, wasA2HS } = useStandaloneMode();
-  const { isIOS, isSafari, isIPad, isIPhone } = useIOSDetection();
+  const { isIOS } = useIOSDetection();
   // useA2HSTips returns null or { title, description, steps }
   const a2hsTips = useA2HSTips();
 
   // State
-  const [isVisible, setIsVisible] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
   const [hasPrompted, setHasPrompted] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  // Track if we've shown the prompt once
-  useEffect(() => {
-    // Only show prompt if not already standalone and not already prompted
-    if (isStandalone) {
-      setIsVisible(false);
-      return;
-    }
-
-    // Check if already installed via A2HS
-    if (wasA2HS) {
-      setIsVisible(false);
-      return;
-    }
-
-    // Show prompt if beforeinstallprompt is supported and app isn't installed
-    if (isInstallable && deferredPrompt && !isStandalone) {
-      setIsVisible(true);
-    } else {
-      setIsVisible(false);
-    }
-  }, [isStandalone, wasA2HS, isInstallable, deferredPrompt]);
 
   // Handle install click
   const handleInstallClick = useCallback(async (e: React.MouseEvent) => {
@@ -99,7 +71,6 @@ export function InstallButton({ onInstall, hidden = false }: InstallButtonProps 
           // Mark as installed in localStorage for future sessions
           if (choiceResult?.outcome === "accepted") {
             localStorage.setItem("wasA2HS", "1");
-            setIsVisible(false);
           }
         }).catch((err: unknown) => {
           console.error("beforeinstallprompt error:", err);
@@ -108,32 +79,12 @@ export function InstallButton({ onInstall, hidden = false }: InstallButtonProps 
       } else {
         // Fallback: just mark as installed
         localStorage.setItem("wasA2HS", "1");
-        setIsVisible(false);
       }
     } catch (err) {
       console.error("Install error:", err);
       setIsInstalling(false);
     }
-  }, [deferredPrompt, isIOS, a2hsTips, isInstalling, hasPrompted, setShowPrompt]);
-
-  // Hide prompt after user interaction elsewhere
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (buttonRef.current && !buttonRef.current.contains(event.target as Node)) {
-        setIsVisible(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // If already standalone, hide completely
-  useEffect(() => {
-    if (isStandalone) {
-      setIsVisible(false);
-    }
-  }, [isStandalone]);
+  }, [deferredPrompt, isIOS, a2hsTips, isInstalling, setShowPrompt]);
 
   // Render nothing if hidden prop is true
   if (hidden) {
@@ -141,7 +92,7 @@ export function InstallButton({ onInstall, hidden = false }: InstallButtonProps 
   }
 
   // Don't render if already installed/standalone
-  if (isStandalone || !isInstallable) {
+  if (isStandalone || wasA2HS || !isInstallable) {
     return null;
   }
 
@@ -181,7 +132,6 @@ export function InstallButton({ onInstall, hidden = false }: InstallButtonProps 
   // Main install button
   return (
     <button
-      ref={buttonRef}
       onClick={handleInstallClick}
       className={cn(
         "inline-flex items-center rounded-full border-2 border-plum bg-plum px-4 py-2.5 text-sm font-medium text-cream transition-all focus:outline-none focus:ring-2 focus:ring-plum focus:ring-offset-plum hover:bg-plum/90 disabled:opacity-50 disabled:pointer-events-none",

@@ -97,29 +97,51 @@ export default function RootLayout({
         <script async dangerouslySetInnerHTML={{
           __html: `
         (function() {
-          if ("serviceWorker" in navigator && window.location.protocol === "https:") {
-            window.addEventListener("load", function() {
-              navigator.serviceWorker.register("/sw.js", {
-                scope: "/",
-              }).then(function(registration) {
-                // Registration was successful
-                console.log("SW registered: ", registration);
-                registration.onupdatefound = function() {
-                  const installingWorker = registration.installing;
-                  installingWorker.onstatechange = function() {
-                    if (installingWorker.state === "installed") {
-                      if (navigator.serviceWorker.ready) {
-                        console.log("Content cached for offline use");
-                      }
-                    }
-                  };
-                };
-              }).catch(function(error) {
-                // SW registration failed: No browser support?
-                console.log("SW registration failed: ", error);
-              });
-            });
+          if (!("serviceWorker" in navigator) || window.location.protocol !== "https:") {
+            return;
           }
+
+          var hadController = Boolean(navigator.serviceWorker.controller);
+          var refreshing = false;
+
+          // When an updated worker takes control, reload once so the page
+          // does not keep running JavaScript chunks from an older build.
+          navigator.serviceWorker.addEventListener("controllerchange", function() {
+            if (!hadController || refreshing) {
+              return;
+            }
+            refreshing = true;
+            window.location.reload();
+          });
+
+          window.addEventListener("load", function() {
+            navigator.serviceWorker.register("/sw.js", {
+              scope: "/",
+              updateViaCache: "none",
+            }).then(function(registration) {
+              if (registration.waiting) {
+                registration.waiting.postMessage({ type: "SKIP_WAITING" });
+              }
+
+              registration.onupdatefound = function() {
+                var installingWorker = registration.installing;
+                if (!installingWorker) {
+                  return;
+                }
+                installingWorker.onstatechange = function() {
+                  if (
+                    installingWorker.state === "installed" &&
+                    navigator.serviceWorker.controller
+                  ) {
+                    // The new worker will claim clients on activate.
+                    console.log("New version available; updating cache policy.");
+                  }
+                };
+              };
+            }).catch(function(error) {
+              console.log("SW registration failed: ", error);
+            });
+          });
         })();
         `,
         }} />

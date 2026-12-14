@@ -1,152 +1,218 @@
 /**
  * PWA utilities for Jomla
- * 
+ *
  * Architecture: Next.js 16 + Cloudflare Workers + OpenNext
- * 
+ *
  * This module provides:
  * - beforeinstallprompt event management
  * - standalone mode detection
  * - Installation state tracking
  * - iOS A2HS detection
- * 
+ *
  * Caching policies are defined in the service worker and the manifest.
  * This module never caches sensitive data – that's handled by the SW.
  * All browser APIs are properly guarded for SSR/SSG compatibility.
  */
 
-import React from "react";
+"use client";
 
-// Check if beforeinstallprompt is supported (client-only)
-let deferredPrompt: Event | null = null;
-const isRTL = typeof document !== "undefined" && document.documentElement.dir === "rtl";
-const isClient = typeof window !== "undefined" && typeof navigator !== "undefined";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+
+const INSTALL_STATE_KEY = "wasA2HS";
+
+type IOSDetection = {
+  isIOS: boolean;
+  isSafari: boolean;
+  isIPad: boolean;
+  isIPhone: boolean;
+  isWebView: boolean;
+};
+
+const emptyIOSDetection: IOSDetection = {
+  isIOS: false,
+  isSafari: false,
+  isIPad: false,
+  isIPhone: false,
+  isWebView: false,
+};
+
+function readWasA2HS(): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    return window.localStorage.getItem(INSTALL_STATE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function detectStandaloneMode(): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+      return true;
+    }
+  } catch {
+    // matchMedia is unavailable in some embedded browsers.
+  }
+
+  const navigatorWithStandalone = window.navigator as Navigator & {
+    standalone?: boolean;
+  };
+
+  return navigatorWithStandalone.standalone === true;
+}
+
+function detectIOS(): IOSDetection {
+  if (typeof navigator === "undefined") {
+    return emptyIOSDetection;
+  }
+
+  const userAgent = navigator.userAgent || "";
+  const isIPad = /iPad/.test(userAgent);
+  const isIPhone = /iPhone/.test(userAgent);
+  const isIOS = isIPad || isIPhone;
+  const isSafari =
+    typeof window !== "undefined" &&
+    !("InstallTrigger" in window) &&
+    /Apple Computer/.test(userAgent);
+  const navigatorWithStandalone = navigator as Navigator & {
+    standalone?: boolean;
+  };
+  const isWebView =
+    navigatorWithStandalone.standalone === true ||
+    /(wv|embedded|miniframe)/i.test(userAgent);
+
+  return { isIOS, isSafari, isIPad, isIPhone, isWebView };
+}
 
 // Wait for the app to be hydrated before showing prompts
 export function useBeforeInstallPrompt() {
-  const [deferred, setDeferred] = React.useState<Event | null>(null);
-  const [isInstallable, setIsInstallable] = React.useState(false);
-  const [showPrompt, setShowPrompt] = React.useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<Event | null>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
 
-  React.useEffect(() => {
-    // Only add event listeners on the client
-    if (!isClient) {
-      return () => {};
-    }
+  useEffect(() => {
+    if (typeof window === "undefined") return;
 
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      setDeferred(deferredPrompt);
+    const handleBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event);
       setIsInstallable(true);
       setShowPrompt(true);
     };
 
-    const handleAppManifest = () => {
-      // Check if manifest is valid and PWA criteria are met
-      if (typeof document !== "undefined") {
-        const link = document.querySelector('link[rel="manifest"]');
-        if (link) {
-          setIsInstallable(true);
-        }
-      }
+    const handleInstalled = () => {
+      setDeferredPrompt(null);
+      setIsInstallable(false);
+      setShowPrompt(false);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
-    window.addEventListener("appmanifestready", handleAppManifest);
+    window.addEventListener("appinstalled", handleInstalled);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
-      window.removeEventListener("appmanifestready", handleAppManifest);
+      window.removeEventListener("appinstalled", handleInstalled);
     };
   }, []);
-
-  React.useEffect(() => {
-    if (showPrompt && deferred) {
-      // Show the install button after a reasonable delay or user interaction
-      const timeout = setTimeout(() => {
-        setShowPrompt(false);
-        // Trigger the native install UI
-        (window as any)?.chrome?.reload();
-      }, 3000);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [showPrompt, deferred]);
 
   return { deferredPrompt, isInstallable, showPrompt, setShowPrompt };
 }
 
+type StandaloneState = {
+  isStandalone: boolean;
+  wasA2HS: boolean;
+};
+
+const serverStandaloneState: StandaloneState = {
+  isStandalone: false,
+  wasA2HS: false,
+};
+
+let standaloneSnapshot: StandaloneState = serverStandaloneState;
+let standaloneSnapshotKey = "";
+
+function getStandaloneSnapshot(): StandaloneState {
+  if (typeof window === "undefined") return serverStandaloneState;
+
+  const key = `${detectStandaloneMode()}|${readWasA2HS()}`;
+  if (key !== standaloneSnapshotKey) {
+    standaloneSnapshotKey = key;
+    standaloneSnapshot = {
+      isStandalone: detectStandaloneMode(),
+      wasA2HS: readWasA2HS(),
+    };
+  }
+
+  return standaloneSnapshot;
+}
+
+function getStandaloneServerSnapshot(): StandaloneState {
+  return serverStandaloneState;
+}
+
+function subscribeToStandalone(onChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+
+  let displayModeQuery: MediaQueryList | null = null;
+  try {
+    displayModeQuery = window.matchMedia("(display-mode: standalone)");
+    displayModeQuery.addEventListener("change", onChange);
+  } catch {
+    displayModeQuery = null;
+  }
+
+  window.addEventListener("appinstalled", onChange);
+  window.addEventListener("storage", onChange);
+
+  return () => {
+    displayModeQuery?.removeEventListener("change", onChange);
+    window.removeEventListener("appinstalled", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
 // Detect if the app is running in standalone mode
 export function useStandaloneMode() {
-  React.useEffect(() => {
-    const wasA2HS = localStorage.getItem("wasA2HS") === "1";
-    const navigatorObj = typeof navigator !== "undefined" ? navigator : {};
-    const isStandalone =
-      "standalone" in navigatorObj &&
-      (navigatorObj as any).standalone ||
-      /(iPad|iPhone|Mac).+Chrome\//i.test(
-        (navigatorObj as any).userAgent || "",
-      );
+  return useSyncExternalStore(
+    subscribeToStandalone,
+    getStandaloneSnapshot,
+    getStandaloneServerSnapshot,
+  );
+}
 
-    // If just installed via A2HS, mark it
-    if (wasA2HS) {
-      localStorage.setItem("wasA2HS", "1");
-    }
+let iosSnapshot: IOSDetection | null = null;
 
-    const setState = (state: { isStandalone: boolean; wasA2HS: boolean }) =>
-      // Only update state on client
-      {};
+function getIOSSnapshot(): IOSDetection {
+  if (typeof navigator === "undefined") return emptyIOSDetection;
+  if (!iosSnapshot) iosSnapshot = detectIOS();
+  return iosSnapshot;
+}
 
-    // Return standalone status for memoization
-    return React.useMemo(() => {
-      if (typeof navigator !== "undefined") {
-        const navigatorObj: any = navigator;
-        return (
-          "standalone" in navigatorObj && navigatorObj.standalone
-        ) || false;
-      }
-      return false;
-    }, []);
-  }, []);
+function getIOSServerSnapshot(): IOSDetection {
+  return emptyIOSDetection;
+}
 
-  // Memoized standalone check
-  return React.useMemo(() => {
-    if (typeof navigator !== "undefined") {
-      const navigatorObj: any = navigator;
-      return (
-        "standalone" in navigatorObj && navigatorObj.standalone
-      ) || false;
-    }
-    }, []);
+function subscribeToIOS() {
+  return () => {};
 }
 
 // Check if iOS Safari - for A2HS instructions
 export function useIOSDetection() {
-  return React.useMemo(() => {
-    const userAgent =
-      typeof navigator !== "undefined"
-        ? navigator.userAgent || ""
-        : "";
-    const isIPad = /iPad/.test(userAgent);
-    const isIPhone = /iPhone/.test(userAgent);
-    const isIOS = isIPad || isIPhone;
-    const isSafari =
-      typeof window === "undefined"
-        ? false
-        : !("InstallTrigger" in window) && /Apple Computer/.test(userAgent);
-    const isWebView =
-      (navigator as any).standalone ||
-      /(wv|embedded|miniframe)/i.test(userAgent);
-
-    return { isIOS, isSafari, isIPad, isIPhone, isWebView };
-  }, []);
+  return useSyncExternalStore(
+    subscribeToIOS,
+    getIOSSnapshot,
+    getIOSServerSnapshot,
+  );
 }
 
 // iOS Add to Home Screen instructions
 export function useA2HSTips() {
-  const { isIOS, isSafari, isIPad, isIPhone } = useIOSDetection();
+  const { isIPad, isIPhone } = useIOSDetection();
 
-  const tips = React.useMemo(() => {
+  const tips = useMemo(() => {
     if (isIPad) {
       return {
         title: "على الآيباد",
@@ -172,55 +238,43 @@ export function useA2HSTips() {
       };
     }
     return null;
-  }, [isIOS, isIPad, isIPhone]);
+  }, [isIPad, isIPhone]);
 
   return tips;
 }
 
-// Safe cache list - assets that can be cached by the service worker
-// Never includes API routes, authentication, checkout, or order-related paths
-export const SAFE_CACHE_PATTERNS = [
-  // HTML documents
-  "/^https://.*\\.html?$/",
-  // CSS files
-  "/\\.css($|\\?)/",
-  // JavaScript files
-  "/\\.js($|\\?)/",
-  // SVG icons and images
-  "/\\.svg($|\\?)/",
-  "/\\.png($|\\?)/",
-  "/\\.jpg($|\\?)/",
-  "/\\.jpeg($|\\?)/",
-  "/\\.webp($|\\?)/",
-  "/\\.gif($|\\?)/",
-  "/\\.avif($|\\?)/",
-  // Font files
-  "/\\.(woff2?|ttf|eot)($|\\?)/",
-  // Manifest
-  "/manifest\\.json($|\\?)/",
-  // Favicon
-  "/(favicon|apple-touch-icon)\\.\\w+($|\\?)/",
-].map((p) => new RegExp(p));
+// Safe cache list - assets that can be cached by the service worker.
+// Never includes API routes, authentication, checkout, or order-related paths.
+export const SAFE_CACHE_PATTERNS: RegExp[] = [
+  /\.html?($|\?)/i,
+  /\.css($|\?)/i,
+  /\.js($|\?)/i,
+  /\.svg($|\?)/i,
+  /\.png($|\?)/i,
+  /\.jpe?g($|\?)/i,
+  /\.webp($|\?)/i,
+  /\.gif($|\?)/i,
+  /\.avif($|\?)/i,
+  /\.(woff2?|ttf|eot)($|\?)/i,
+  /manifest\.json($|\?)/i,
+  /(favicon|apple-touch-icon)\.\w+($|\?)/i,
+];
 
 // Routes that MUST NOT be cached under any circumstances
-export const UNSAFE_URL_PATTERNS = [
-  // API routes - all of them
-  "/^/.next/",
-  "/^/_next/",
-  "/^/api/",
-  "/^/cart",
-  "/^/checkout",
-  "/^/orders",
-  "/^/wishlist",
-  "/^/auth",
-  "/^/login",
-  "/^/register",
-  "/^/profile",
-  // WebSocket and real-time
-  "/^/ws/",
-  // D1 and database related
-  "/^/_d1/",
-].map((p) => new RegExp(p, "i"));
+export const UNSAFE_URL_PATTERNS: RegExp[] = [
+  /^\/_next\//i,
+  /^\/api\//i,
+  /^\/cart(?:\/|$)/i,
+  /^\/checkout(?:\/|$)/i,
+  /^\/orders(?:\/|$)/i,
+  /^\/wishlist(?:\/|$)/i,
+  /^\/auth(?:\/|$)/i,
+  /^\/login(?:\/|$)/i,
+  /^\/register(?:\/|$)/i,
+  /^\/profile(?:\/|$)/i,
+  /^\/ws\//i,
+  /^\/_d1\//i,
+];
 
 /**
  * Determines if a URL should be cached based on safe/unsafe patterns
@@ -240,25 +294,26 @@ export function isSafeToCache(url: string): boolean {
 }
 
 /**
- * Gets the appropriate cache strategy for a given URL
+ * Gets the appropriate cache strategy for a given URL.
+ *
+ * Navigations are deliberately network-first so a newly deployed HTML
+ * document can never be paired with JavaScript chunks from an older build.
  */
-export function getCacheStrategy(url: string): "cache-first" | "network-first" | "stale-while-revalidate" {
+export function getCacheStrategy(
+  url: string,
+): "cache-first" | "network-first" | "stale-while-revalidate" {
   const pathname = new URL(url, "https://jomla.store").pathname;
 
-  // Navigation requests: stale-while-revalidate
-  if (pathname === "/" || pathname.startsWith("/")) {
-    return "stale-while-revalidate";
+  for (const pattern of UNSAFE_URL_PATTERNS) {
+    if (pattern.test(pathname)) {
+      return "network-first";
+    }
   }
 
-  // Static assets: cache-first
-  if (
-    /\.(png|jpg|jpeg|webp|gif|avif|svg|js|css|woff2?|ttf|eot)$/i.test(pathname) ||
-    pathname.endsWith("/manifest.json") ||
-    pathname.endsWith("/favicon.ico")
-  ) {
+  if (SAFE_CACHE_PATTERNS.some((pattern) => pattern.test(pathname))) {
     return "cache-first";
   }
 
-  // Default: network-first for everything else (API routes, etc.)
+  // Default: network-first for navigations and everything else.
   return "network-first";
 }

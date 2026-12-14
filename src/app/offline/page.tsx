@@ -1,12 +1,5 @@
 "use client";
 
-import { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "جُملة - اتصال الشبكة منقطع",
-  description: "لا يمكن تحميل الجملة في هذه اللحظة. يرجى التحقق من اتصالك بالشبكة.",
-};
-
 export default function OfflinePage() {
   return (
     <div className="min-h-screen bg-cream text-plum p-8 rtl">
