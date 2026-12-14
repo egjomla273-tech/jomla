@@ -1,154 +1,87 @@
-/**
- * Jomla PWA Installation Button
- * 
- * A branded, accessible installation button that:
- * - Detects installation state properly
- * - Works across Android, iOS, desktop Chrome, Edge
- * - Prevents duplicate prompts when already installed
- * - Integrates with beforeinstallprompt event
- * - Respects standalone mode
- * 
- * Architecture: Next.js 16 + TypeScript + Cloudflare Workers + OpenNext
- * 
- * DO NOT claim installation testing complete without actual device testing.
- */
-
 "use client";
 
-import { useState, useCallback } from "react";
-import {
-  useBeforeInstallPrompt,
-  useStandaloneMode,
-  useIOSDetection,
-  useA2HSTips,
-} from "@/lib/pwa";
-import { Heart, Cloud } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { usePwaInstall } from "./install-provider";
 
 type InstallButtonProps = {
-  /** Optional hidden prop to control visibility */
-  hidden?: boolean;
+  /** Presentation used by the existing header menu and footer. */
+  variant?: "default" | "menu" | "footer";
+  className?: string;
+  /** Called before opening, so a menu can close without stealing focus. */
+  onBeforeOpen?: () => void;
 };
 
-export function InstallButton({ hidden = false }: InstallButtonProps = {}) {
-  const { isInstallable, deferredPrompt, setShowPrompt } = useBeforeInstallPrompt();
-  const { isStandalone, wasA2HS } = useStandaloneMode();
-  const { isIOS } = useIOSDetection();
-  // useA2HSTips returns null or { title, description, steps }
-  const a2hsTips = useA2HSTips();
+/**
+ * Manual entry point for the installation dialog. It is only rendered when
+ * installation is actually available, and it never triggers a native prompt
+ * by itself (the dialog owns that flow).
+ */
+export function InstallButton({
+  variant = "default",
+  className,
+  onBeforeOpen,
+}: InstallButtonProps) {
+  const { ready, isInstalled, isInstallAvailable, openInstallDialog } =
+    usePwaInstall();
 
-  // State
-  const [isInstalling, setIsInstalling] = useState(false);
-  const [hasPrompted, setHasPrompted] = useState(false);
-
-  // Handle install click
-  const handleInstallClick = useCallback(async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (isInstalling) return;
-    setIsInstalling(true);
-
-    try {
-      if (deferredPrompt) {
-        // iOS: Show A2HS instructions
-        if (isIOS && a2hsTips) {
-          // Display A2HS tips - in a real implementation, this would show a modal
-          // For now, just hide the button and let the user follow A2HS steps
-          console.log("Showing iOS A2HS instructions", a2hsTips);
-          setIsInstalling(false);
-          return;
-        }
-
-        // Android/desktop: Trigger the beforeinstallprompt
-        // @ts-expect-error - userChoice is a standard but not fully typed in Event
-        deferredPrompt.userChoice.then((choiceResult) => {
-          // We already called preventDefault(), so the choice is remembered
-          setIsInstalling(false);
-          setHasPrompted(true);
-          setShowPrompt(false);
-
-          // Mark as installed in localStorage for future sessions
-          if (choiceResult?.outcome === "accepted") {
-            localStorage.setItem("wasA2HS", "1");
-          }
-        }).catch((err: unknown) => {
-          console.error("beforeinstallprompt error:", err);
-          setIsInstalling(false);
-        });
-      } else {
-        // Fallback: just mark as installed
-        localStorage.setItem("wasA2HS", "1");
-      }
-    } catch (err) {
-      console.error("Install error:", err);
-      setIsInstalling(false);
-    }
-  }, [deferredPrompt, isIOS, a2hsTips, isInstalling, setShowPrompt]);
-
-  // Render nothing if hidden prop is true
-  if (hidden) {
+  if (!ready || isInstalled || !isInstallAvailable) {
     return null;
   }
 
-  // Don't render if already installed/standalone
-  if (isStandalone || wasA2HS || !isInstallable) {
-    return null;
-  }
+  const handleClick = () => {
+    onBeforeOpen?.();
 
-  // Don't render if we've already prompted and user dismissed
-  if (hasPrompted && !deferredPrompt) {
-    return null;
-  }
+    // Let a closing sheet finish its exit animation before opening a new
+    // modal. The timeout is intentionally not cancelled: the trigger can
+    // unmount as part of closing the menu, while the dialog should still open.
+    window.setTimeout(openInstallDialog, onBeforeOpen ? 240 : 0);
+  };
 
-  // iOS specific: show A2HS tips instead of button
-  if (isIOS && a2hsTips) {
+  if (variant === "footer") {
     return (
-      <div
-        className={cn(
-          "p-4 md:p-6 lg:p-8 rounded-2xl bg-plum/5 border border-plum/10 backdrop-blur",
-          "max-w-md mx-auto mb-6 animate-fade-in",
-        )}
-        aria-live="polite"
+      <button
+        type="button"
+        onClick={handleClick}
+        className={cn("transition-colors hover:text-cream", className)}
       >
-        <div className="flex items-start gap-3">
-          <Cloud className="size-5 text-plum/60 mt-0.5 flex-shrink-0" aria-hidden="true" />
-          <div className="flex-1 min-w-0">
-            <h3 className="font-medium text-plum text-sm">{a2hsTips.title}</h3>
-            <p className="text-cream/70 text-sm leading-relaxed">{a2hsTips.description}</p>
-            <ul className="mt-3 text-cream/60 text-xs space-y-1">
-              {a2hsTips.steps.map((step, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-cream/60 flex-shrink-0">{step}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
+        تثبيت التطبيق
+      </button>
     );
   }
 
-  // Main install button
+  if (variant === "menu") {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-2xl border border-line bg-white/55 px-3 py-3 text-start text-sm font-medium text-plum transition-colors hover:border-plum/25 hover:bg-white",
+          className,
+        )}
+      >
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-pink/60 text-plum"
+          aria-hidden="true"
+        >
+          <Download className="size-4" strokeWidth={1.8} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block">ثبّت التطبيق</span>
+          <span className="mt-0.5 block text-xs font-normal text-muted">
+            أضيفيه لشاشتك الرئيسية
+          </span>
+        </span>
+        <ArrowLeft className="size-4 shrink-0 text-plum/30" aria-hidden="true" />
+      </button>
+    );
+  }
+
   return (
-    <button
-      onClick={handleInstallClick}
-      className={cn(
-        "inline-flex items-center rounded-full border-2 border-plum bg-plum px-4 py-2.5 text-sm font-medium text-cream transition-all focus:outline-none focus:ring-2 focus:ring-plum focus:ring-offset-plum hover:bg-plum/90 disabled:opacity-50 disabled:pointer-events-none",
-        isInstalling ? "pointer-events-none opacity-50" : "",
-      )}
-      disabled={isInstalling}
-      aria-label={isInstalling ? "جاري التثبيت…" : "جملة — إضافة للتطبيق"}
-      aria-live="polite"
-    >
-      {isInstalling ? (
-        <span className="animate-spin size-4 inline-block" aria-hidden="true" />
-      ) : (
-        <>
-          <Heart className="size-[0.7rem] mr-1.5" aria-hidden="true" />
-          <span>جملة</span>
-        </>
-      )}
-    </button>
+    <Button type="button" variant="outline" size="sm" onClick={handleClick} className={className}>
+      <Download aria-hidden="true" />
+      تثبيت التطبيق
+    </Button>
   );
 }

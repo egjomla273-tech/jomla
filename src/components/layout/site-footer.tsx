@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { SocialLinks } from "@/components/layout/social-links";
+import { InstallButton } from "@/components/pwa/InstallButton";
 import { Container } from "@/components/ui/container";
 import { contactDetails, footerColumns } from "@/data/site";
 import { formatNumber } from "@/lib/utils";
@@ -95,6 +96,7 @@ export function SiteFooter() {
             <Link href="/orders/track" className="transition-colors hover:text-cream">
               تتبع الطلب
             </Link>
+            <InstallButton variant="footer" />
             <span className="flex items-center gap-1.5">
               صُنع بحب
               <span aria-hidden="true">🤍</span>

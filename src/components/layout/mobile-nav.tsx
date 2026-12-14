@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, Mail, Menu, PackageSearch, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { SocialLinks } from "@/components/layout/social-links";
+import { InstallButton } from "@/components/pwa/InstallButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -116,6 +117,12 @@ export function MobileNav() {
                 تتبع طلبك
               </Link>
             </div>
+
+            <InstallButton
+              variant="menu"
+              className="mt-2"
+              onBeforeOpen={close}
+            />
           </nav>
 
           <div className="mt-auto space-y-6 px-5 pb-8">

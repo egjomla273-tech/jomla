@@ -1,5 +1,9 @@
 # Jomla PWA Implementation - Delivery Report
 
+> **Update:** The installation UI described in Section 5 and Section 6 has been
+> replaced by the dialog-based implementation in `PWA_INSTALL_DIALOG_REPORT.md`.
+> The manifest, service worker, and caching policies in this report remain current.
+
 ## Executive Summary
 
 Full Progressive Web App support implemented for the Jomla Next.js 16.5.1 + Cloudflare Workers + OpenNext architecture. The implementation includes a web app manifest, service worker, installation UI, and iOS A2HS support — all without introducing new runtime dependencies and maintaining full compatibility with the existing architecture.

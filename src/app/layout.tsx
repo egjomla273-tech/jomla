@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Alexandria } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { InstallButton } from "@/components/pwa/InstallButton";
+import { InstallDialog } from "@/components/pwa/install-dialog";
+import { PwaInstallProvider } from "@/components/pwa/install-provider";
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -73,24 +75,49 @@ export default function RootLayout({
       <body
         className={`${alexandria.variable} flex min-h-dvh flex-col bg-cream font-sans text-plum antialiased`}
       >
+        {/*
+          Capture beforeinstallprompt before React hydrates. Chromium can fire
+          this event very early, and losing it means the install CTA remains
+          unavailable until a full reload.
+        */}
+        <Script
+          id="jomla-pwa-prompt-capture"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+          (function () {
+            if (window.__jomlaPwaPromptCaptureInstalled) return;
+            window.__jomlaPwaPromptCaptureInstalled = true;
+            window.__jomlaDeferredInstallPrompt = null;
+            window.addEventListener("beforeinstallprompt", function (event) {
+              event.preventDefault();
+              window.__jomlaDeferredInstallPrompt = event;
+            });
+          })();
+        `,
+          }}
+        />
+
         <StoreProvider>
-          <a
-            href="#main-content"
-            className="fixed start-4 top-4 z-[100] -translate-y-24 rounded-full bg-plum px-5 py-3 text-sm font-medium text-cream shadow-lift transition-transform focus:translate-y-0"
-          >
-            تخطي للمحتوى
-          </a>
+          <PwaInstallProvider>
+            <a
+              href="#main-content"
+              className="fixed start-4 top-4 z-[100] -translate-y-24 rounded-full bg-plum px-5 py-3 text-sm font-medium text-cream shadow-lift transition-transform focus:translate-y-0"
+            >
+              تخطي للمحتوى
+            </a>
 
-          <AnnouncementBar />
-          <SiteHeader />
+            <AnnouncementBar />
+            <SiteHeader />
 
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
 
-          <SiteFooter />
-          <CartDrawer />
-          <InstallButton />
+            <SiteFooter />
+            <CartDrawer />
+            <InstallDialog />
+          </PwaInstallProvider>
         </StoreProvider>
 
         {/* Service Worker Registration for PWA */}
